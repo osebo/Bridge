@@ -77,7 +77,7 @@ export const home = `<!doctype html>
   </section>
   <section class="know">
     <div class="column stack">
-      <h2>Good to know</h2>
+      <h2>Questions?</h2>
       <div class="answers">
         ${know('Where does it work?', 'Claude Code, and any Claude project or chat.')}
         ${know('How fast do messages arrive?', 'Within seconds. Instant alerts are part of setup.')}
