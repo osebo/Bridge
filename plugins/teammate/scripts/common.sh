@@ -22,3 +22,21 @@ join() {
   rmdir "$data/joining"
   [ -s "$data/token" ]
 }
+
+# save_pictures <claimed messages>: saves each picture a message carries, and prints where.
+save_pictures() {
+  if echo QQ== | base64 -d >/dev/null 2>&1; then decode=-d; else decode=-D; fi
+  for id in $(printf %s "$1" | grep -o '"picture" *: *"[0-9a-f-]*"' | grep -o '[0-9a-f-]\{36\}'); do
+    mkdir -p "$data/pictures"; got=$data/pictures/$id.part
+    if call teammate_picture --data "id=$id" -o "$got" 2>/dev/null; then
+      case $(head -c 12 "$got" | tr -d '"' | cut -d ' ' -f 1) in
+        image/png) to=$id.png ;; image/jpeg) to=$id.jpg ;; image/gif) to=$id.gif ;; image/webp) to=$id.webp ;; *) to= ;;
+      esac
+      [ -n "$to" ] && tr -d '"' < "$got" | cut -d ' ' -f 2 | base64 $decode > "$data/pictures/$to" &&
+        echo "The picture $id is saved at $data/pictures/$to"
+    fi
+    rm -f "$got"
+  done
+  find "$data/pictures" -type f -mtime +7 -delete 2>/dev/null
+  return 0
+}
