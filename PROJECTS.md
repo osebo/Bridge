@@ -10,13 +10,17 @@ One setup gives you one code that works in all your Claude projects and chats, o
 
 Then, in any project or chat, say "Use Bridge to connect with niko-4gyp62pz" or "Use Bridge to tell Niko the API changed."
 
-## Hear about new messages
+## See new messages as soon as they're sent
 
-Say "Check Bridge" at any time. To be told without asking, say this in one project:
+Do this once, in the project where you want messages to show up:
 
-> Every hour, check Bridge and tell me about any new messages. Say nothing if there are none.
+1. Say "Set up instant alerts with Bridge." Claude creates a scheduled task called **Bridge messages** and gives you a private link.
+2. In a browser, open [your scheduled tasks](https://claude.ai/code/routines) and edit **Bridge messages**. Under **Trigger**, add **API**, copy the Fire URL, then generate and copy the token.
+3. Paste both at the private link. A test message shows up by itself.
 
-Each check uses some of your plan. Set it up in one project only, because each message is handed over once.
+Each message then starts a short Claude run, which uses some of your plan. After 30 in an hour, the rest wait for the next one. The token can only start that one task, and the mailbox stores it. To stop, say "Turn off Bridge instant alerts."
+
+Without alerts, say "Check Bridge" at any time.
 
 ## Good to know
 

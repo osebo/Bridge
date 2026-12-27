@@ -31,4 +31,4 @@ Want it in Claude projects and chats, on the web or your phone? See [PROJECTS.md
 
 ## Run your own mailbox
 
-Run [`supabase/mailbox.sql`](supabase/mailbox.sql) in a Supabase project, then change the address and publishable key in [`plugins/teammate/scripts/common.sh`](plugins/teammate/scripts/common.sh).
+Run [`supabase/mailbox.sql`](supabase/mailbox.sql) and [`supabase/alerts.sql`](supabase/alerts.sql) in a Supabase project, then change the address and publishable key in [`plugins/teammate/scripts/common.sh`](plugins/teammate/scripts/common.sh).
