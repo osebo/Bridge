@@ -1,6 +1,7 @@
 // Cards that Claude shows inside a chat (MCP Apps), where the app supports them: one to choose and send a picture,
 // one to show a received picture. Each is a small page that Claude runs in a locked-down frame.
 import { pictureCode } from './picture-code.js'
+import { appKit } from './appkit.js'
 
 export const SEND_VIEW = 'ui://bridge/send-picture'
 export const SHOW_VIEW = 'ui://bridge/picture'
@@ -32,8 +33,9 @@ ${style}</head>
   <button id="send" type="button" disabled>Send</button>
 </div>
 <p id="status" role="status"></p>
+<script>${appKit}</script>
 <script type="module">
-  import { App } from "${origin}/app-kit.js"
+  const { App } = BridgeKit
   const $ = (id) => document.getElementById(id)
 ${pictureCode}
   const app = new App({ name: 'Bridge picture', version: '1.0.0' })
@@ -64,9 +66,13 @@ ${pictureCode}
   $('send').addEventListener('click', async () => {
     $('send').disabled = true; $('send').textContent = 'Sending'; $('status').textContent = ''
     try {
-      const res = await fetch("${origin}/picture", { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ticket, picture }) })
-      const got = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(got.error)
+      // Straight to the site first. If Claude's frame doesn't allow that, the picture goes through Claude instead.
+      const direct = await fetch("${origin}/picture", { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ticket, picture }) }).catch(() => null)
+      if (direct) { const got = await direct.json().catch(() => ({})); if (!direct.ok) throw new Error(got.error) }
+      else {
+        const via = await app.callServerTool({ name: 'upload_picture', arguments: { ticket, picture } })
+        if (via.isError) throw new Error(via.content?.[0]?.text)
+      }
       $('pick').hidden = true; $('title').textContent = 'Sent to ' + to + '.'
       app.updateModelContext({ content: [{ type: 'text', text: 'The user chose a picture in the card, and it was sent to ' + to + '.' }] }).catch(() => {})
     } catch (err) {
@@ -85,14 +91,23 @@ ${style}</head>
 <body>
 <img id="picture" alt="Picture sent through Bridge" hidden>
 <p id="status" role="status"></p>
+<script>${appKit}</script>
 <script type="module">
-  import { App } from "${origin}/app-kit.js"
+  const { App } = BridgeKit
   const $ = (id) => document.getElementById(id)
   const app = new App({ name: 'Bridge picture', version: '1.0.0' })
   const show = (link) => {
     if (typeof link !== 'string' || !/^\\/picture\\/[0-9a-f-]{36}$/.test(link.replace("${origin}", '').replace(/^\\/bridge/, ''))) return
-    $('picture').onerror = () => { $('picture').hidden = true; $('status').textContent = 'This picture is no longer available. Pictures are kept for a week.' }
-    $('picture').src = "${origin}" + link.replace("${origin}", '').replace(/^\\/bridge/, ''); $('picture').hidden = false
+    const here = "${origin}" + link.replace("${origin}", '').replace(/^\\/bridge/, '')
+    const gone = () => { $('picture').hidden = true; $('status').textContent = 'This picture is no longer available. Pictures are kept for a week.' }
+    // Straight from the site first. If Claude's frame doesn't allow that, the picture comes through Claude instead.
+    $('picture').onerror = async () => {
+      $('picture').onerror = gone
+      const via = await app.callServerTool({ name: 'picture_data', arguments: { link: here } }).catch(() => null)
+      const image = via?.content?.find((c) => c.type === 'image')
+      if (image) $('picture').src = 'data:' + image.mimeType + ';base64,' + image.data; else gone()
+    }
+    $('picture').src = here; $('picture').hidden = false
   }
   app.ontoolinput = ({ arguments: args }) => show(args?.link)
   await app.connect()

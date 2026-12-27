@@ -2,7 +2,6 @@
 // It holds no secrets. Each person's address contains their own private token.
 import { page, alertsPage, picturePage } from '../page.js'
 import { home } from '../home.js'
-import { appKit } from '../appkit.js'
 import { SEND_VIEW, SHOW_VIEW, listViews, readView } from '../views.js'
 
 const MAILBOX = process.env.MAILBOX_URL ?? 'https://esilvupxbygssshyczdx.supabase.co'
@@ -74,6 +73,14 @@ async function callTool(name, a, { code, token, origin }) {
       if (!new RegExp(`^${origin}(/bridge)?/picture/[0-9a-f-]{36}$`).test(String(a.link ?? ''))) throw new Error('that is not a Bridge picture link')
       return `The picture is shown to the user in a card where Claude supports that. If they can't see it, give them the link: ${a.link}`
     }
+    // The next two are for Bridge's cards, when Claude's frame won't let a card reach this site directly.
+    case 'upload_picture': await mailbox('teammate_picture_upload', { ticket: String(a.ticket ?? ''), picture: String(a.picture ?? '') }); return 'Sent.'
+    case 'picture_data': {
+      const id = String(a.link ?? '').match(new RegExp(`^${origin}/picture/([0-9a-f-]{36})$`))?.[1]
+      const [mimeType, data] = (id && await mailbox('teammate_picture', { id }).catch(() => null))?.split(' ') ?? []
+      if (!data) throw new Error('this picture is no longer available')
+      return [{ type: 'image', data, mimeType }]
+    }
     case 'check_messages': {
       const messages = await mailbox('teammate_claim', { token })
       if (!messages.length) return 'No new messages.'
@@ -91,11 +98,20 @@ async function callTool(name, a, { code, token, origin }) {
   }
 }
 
+// Only Bridge's cards call these, so Claude is asked not to list them among its own tools.
+const cardTool = (name, title, description, properties) => ({ ...tool(name, title, `${description} Only Bridge's cards use this. Don't call it yourself.`, properties, { openWorldHint: false }), _meta: { ui: { visibility: ['app'] } } })
+tools.push(
+  cardTool('upload_picture', 'Send the chosen picture', 'Sends the picture the user chose in the card.', { ticket: text('The one-time ticket'), picture: text('The picture, base64') }),
+  cardTool('picture_data', 'Load a picture', 'Loads a received picture for the card.', { link: text('The picture_link from the message') }),
+)
+
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26']
 async function rpc(msg, me) {
   if (msg?.id === undefined || msg?.id === null) return null // a notification needs no answer
   const ok = (result) => ({ jsonrpc: '2.0', id: msg.id, result })
   const fail = (code, message) => ({ jsonrpc: '2.0', id: msg.id, error: { code, message } })
+  // One line per request, with no codes or message contents, to tell what a Claude app asked for.
+  console.log('mcp', msg.method, msg.params?.name ?? msg.params?.uri ?? msg.params?.clientInfo?.name ?? '', JSON.stringify(msg.params?.capabilities?.extensions ?? msg.params?.capabilities?.experimental ?? ''))
   switch (msg.method) {
     case 'initialize': {
       const asked = msg.params?.protocolVersion
@@ -155,11 +171,9 @@ async function handle(req) {
     try { await mailbox('teammate_alert_on', { ticket, task_url, task_key }); return json({ ok: true }) }
     catch (e) { return json({ error: `That didn't work: ${e.message}.` }, 400) }
   }
-  // The picture card runs inside Claude's own frame, so these two answer requests from other sites.
+  // The picture card runs inside Claude's own frame, so sending a picture answers requests from other sites.
   // That is safe here: the one-time ticket is what allows a picture to be sent, not who is asking.
   const open = { 'access-control-allow-origin': '*' }
-  if (path === '/app-kit.js' && req.method === 'GET')
-    return new Response(appKit, { headers: { ...headers, ...open, 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=86400' } })
   if (path === '/picture' && req.method === 'OPTIONS')
     return new Response(null, { status: 204, headers: { ...headers, ...open, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } })
   if (path === '/picture' && req.method === 'POST') {
