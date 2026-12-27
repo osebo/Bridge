@@ -1,10 +1,4 @@
-export const page = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Set up Bridge</title>
-<style>
+const style = `<style>
   :root { color-scheme: light dark; --ink: #1c2430; --soft: #5a6675; --line: #cfd6de; --back: #f5f7f9; --field: #fff; --go: #14595c; --on-go: #fff; }
   @media (prefers-color-scheme: dark) { :root { --ink: #e8edf2; --soft: #a3afbc; --line: #3a4552; --back: #151b22; --field: #1e262f; --go: #7fcfca; --on-go: #0d2426; } }
   * { box-sizing: border-box; }
@@ -21,7 +15,15 @@ export const page = `<!doctype html>
   :focus-visible { outline: 3px solid var(--go); outline-offset: 2px; }
   a { color: var(--go); } ol { padding-left: 1.3rem; } li { margin-bottom: .5rem; }
   #error { color: #b3261e; } @media (prefers-color-scheme: dark) { #error { color: #ffb4ab; } }
-</style>
+</style>`
+
+export const page = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up Bridge</title>
+${style}
 </head>
 <body><main>
   <h1>Set up Bridge</h1>
@@ -67,6 +69,47 @@ export const page = `<!doctype html>
     const field = $(b.dataset.copy); field.select()
     try { await navigator.clipboard.writeText(field.value); b.textContent = 'Copied' } catch { b.textContent = 'Press copy' }
     setTimeout(() => { b.textContent = 'Copy' }, 2000)
+  })
+</script>
+</body></html>`
+
+export const alertsPage = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turn on instant alerts</title>
+${style}
+</head>
+<body><main>
+  <h1>Turn on instant alerts</h1>
+  <p>New messages will show up in Claude by themselves, as soon as they're sent.</p>
+  <form id="form">
+    <ol>
+      <li>Open <a href="https://claude.ai/code/routines" target="_blank" rel="noopener">your scheduled tasks</a> and edit <b>Bridge messages</b>.</li>
+      <li>Under <b>Trigger</b>, add <b>API</b>. Copy the Fire URL, then choose <b>Generate token</b> and copy the token.</li>
+    </ol>
+    <p><label for="url">Fire URL</label><input id="url" type="url" autocomplete="off" required style="width:100%"></p>
+    <p><label for="key">Token</label><input id="key" type="password" autocomplete="off" required style="width:100%"></p>
+    <button>Turn on alerts</button>
+    <p id="error" role="alert"></p>
+    <p class="soft">The token can only start this one task. It can't read your chats or your account. Bridge's mailbox stores it, and deleting it in Claude turns alerts off.</p>
+  </form>
+  <p id="done" tabindex="-1" hidden><b>Alerts are on.</b> A test message should show up in Claude within a minute or so. You can close this page.</p>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id)
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault()
+    const button = $('form').querySelector('button')
+    button.disabled = true; $('error').textContent = ''
+    try {
+      const res = await fetch('/alerts', { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ticket: location.pathname.split('/').pop(), url: $('url').value, key: $('key').value }) })
+      const got = await res.json()
+      if (!res.ok) throw new Error(got.error)
+      $('form').hidden = true; $('done').hidden = false; $('done').focus()
+    } catch (err) { $('error').textContent = err.message || 'That didn\\'t work. Try again.'; button.disabled = false }
   })
 </script>
 </body></html>`
