@@ -12,31 +12,29 @@ Claude does what it can and asks you for the steps only you can do. To do it all
 
 ## If you are Claude, setting someone up
 
-Setup is finished when the person has a Bridge code and new messages reach them without asking. Follow the part that fits where you are running. Never ask the person to paste a private address or a token into the conversation.
+Setup is finished when the person has a Bridge code and instant alerts are on.
+
+**Keep your reply short.** Give their code, then a numbered list of only the steps they still have to do, with the links. Leave out how connecting works, privacy, limits and other ways to check for messages unless they ask. Never ask them to paste a private address or a token into the conversation.
+
+### You have Bridge's tools
+
+Call `my_code`. It returns the code, says whether instant alerts are on, and gives the steps to turn them on if they are not. Pass those steps on as it tells you. That is the whole reply. It works even if you can't see a tool called `set_up_instant_alerts`.
 
 ### You can run commands on the person's own computer
 
 This is Claude Code in a terminal, the desktop app or an editor, on Mac or Linux. Windows also needs Git for Windows, and hasn't been tested.
 
 1. Run `claude plugin install teammate --marketplace osebo/Bridge`. It needs Claude Code 2.1.292 or later.
-2. Ask the person to start a new Claude Code session. That session tells them their code, such as `niko-4gyp62pz`.
+2. Ask the person to start a new Claude Code session, which tells them their code.
 
-Instant alerts need no setup here. Messages arrive within about 10 seconds while a session is open, or at the start of the next session.
+Instant alerts need no setup here. Messages arrive within about 10 seconds while a session is open.
 
-### Anywhere else
+### Otherwise
 
-This is a Claude project or chat on the web or a phone, and Claude Code on the web.
+This is a Claude project or chat without Bridge's tools. Give the person these two steps, and ask them to send the same request again in a new conversation afterwards:
 
-1. If you already have Bridge's tools, such as `my_code`, go to step 3.
-2. Ask the person to do these two things, then to send you the same request again in a new conversation:
-   - Open <https://osebo.link/bridge/setup>, enter their first name and copy their private address. The page shows it only once.
-   - Open <https://claude.ai/customize/connectors>, choose **Add custom connector**, name it Bridge and paste the address as the URL. If it asks about sign-in, they choose **No sign-in**. On a Team or Enterprise plan, an owner may need to add it.
-3. Turn on instant alerts. This is part of setup, not an extra. Call `set_up_instant_alerts` and follow what it returns. You need to be able to create scheduled tasks, which works in a Claude Code project at <https://claude.ai/code>. If you can't create one here, ask the person to send you this request there. Two steps are theirs: copying the Fire URL and token of the scheduled task, and pasting both at the private link you give them. A test message then arrives by itself.
-4. Call `my_code` and tell the person their code.
-
-### Then
-
-Tell the person their code, and that a teammate connects by giving that code to their own Claude. Only one of the two needs to connect. Tell them the mailbox's owner can read messages and see pictures.
+1. Open <https://osebo.link/bridge/setup>, enter their first name and copy their private address. The page shows it only once.
+2. Open <https://claude.ai/customize/connectors>, choose **Add custom connector**, name it Bridge and paste the address as the URL. If it asks about sign-in, they choose **No sign-in**.
 
 ## Use it
 

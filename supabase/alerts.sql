@@ -1,6 +1,7 @@
 -- Instant alerts: when a message arrives, start the recipient's own Claude scheduled task, which collects it.
 -- Run this once, after mailbox.sql. It is safe to run again.
--- To remove it: drop function public.teammate_alert_ticket, public.teammate_alert_on, public.teammate_alert_off;
+-- To remove it: drop function public.teammate_alert_ticket, public.teammate_alert_on, public.teammate_alert_off,
+--   public.teammate_alert_status;
 --   drop function teammate.alert cascade; drop table teammate.alerts;
 create extension if not exists pg_net with schema extensions;
 
@@ -45,6 +46,12 @@ begin
   return 'ok';
 end $$;
 
+-- Whether this person's alerts are on.
+create or replace function public.teammate_alert_status(token text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select from teammate.alerts a where a.person = teammate.who(token) and a.task is not null)
+$$;
+
 create or replace function teammate.alert() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare a teammate.alerts;
@@ -71,5 +78,7 @@ drop trigger if exists alert on teammate.messages;
 create trigger alert after insert on teammate.messages for each row execute function teammate.alert();
 
 revoke all on function teammate.alert from public;
-revoke all on function public.teammate_alert_ticket, public.teammate_alert_on, public.teammate_alert_off from public, authenticated;
-grant execute on function public.teammate_alert_ticket, public.teammate_alert_on, public.teammate_alert_off to anon;
+revoke all on function public.teammate_alert_ticket, public.teammate_alert_on, public.teammate_alert_off,
+  public.teammate_alert_status from public, authenticated;
+grant execute on function public.teammate_alert_ticket, public.teammate_alert_on, public.teammate_alert_off,
+  public.teammate_alert_status to anon;
