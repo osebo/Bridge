@@ -1,5 +1,5 @@
 {
   "name": "teammate",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Send messages to a teammate's Claude, and hear about theirs"
 }

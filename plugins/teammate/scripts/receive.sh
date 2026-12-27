@@ -16,18 +16,13 @@ echo $$ > "$lock"
 trap 'rm -f "$lock"' EXIT
 trap 'exit 0' HUP INT TERM
 
-# First use: get a code. The folder makes sure two sessions opened together don't both do it.
-if [ ! -s "$data/token" ] && mkdir "$data/joining" 2>/dev/null; then
+# First use: get a code and have Claude show it.
+if [ ! -s "$data/token" ]; then
   name=$(git config --global user.name 2>/dev/null | cut -d ' ' -f 1)
-  if made=$(call teammate_join --data-urlencode "display_name=${name:-${USER:-$USERNAME}}" 2>/dev/null); then
-    made=$(printf %s "$made" | tr -d '"')
-    printf %s "${made%% *}" > "$data/code"
-    printf 'token=%s' "${made#* }" > "$data/token"
-    rmdir "$data/joining"
-    echo "The teammate plugin the user installed is ready. Their code is ${made%% *}. The user has not seen it yet and wants to be told: teammates who have it can connect and send messages here, and to connect with a teammate they can give you that teammate's code." >&2
+  if join "${name:-${USER:-$USERNAME}}" >/dev/null 2>&1; then
+    echo "The teammate plugin the user installed is ready. Their code is $(cat "$data/code"). The user has not seen it yet and wants to be told: teammates who have it can connect and send messages here, and to connect with a teammate they can give you that teammate's code." >&2
     exit 2
   fi
-  rmdir "$data/joining"
 fi
 
 while kill -0 "$PPID" 2>/dev/null; do

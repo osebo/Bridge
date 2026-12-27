@@ -9,3 +9,16 @@ call() {
 }
 # The private token is read from a file so it never shows in the process list.
 call_as_me() { fn=$1; shift; call "$fn" --data "@$data/token" "$@"; }
+
+# Gets a code for a new person and saves it. The folder makes sure two sessions don't both do it.
+join() {
+  [ -s "$data/token" ] && return 0
+  mkdir "$data/joining" 2>/dev/null || return 1
+  if made=$(call teammate_join --data-urlencode "display_name=$1"); then
+    made=$(printf %s "$made" | tr -d '"')
+    printf %s "${made%% *}" > "$data/code"
+    printf 'token=%s' "${made#* }" > "$data/token"
+  fi
+  rmdir "$data/joining"
+  [ -s "$data/token" ]
+}
