@@ -105,7 +105,10 @@ const json = (body, status = 200) => Response.json(body, { status, headers })
 
 async function handle(req) {
   const url = new URL(req.url)
-  const path = '/' + (url.searchParams.get('path') ?? url.pathname).replace(/^\/+/, '')
+  let path = '/' + (url.searchParams.get('path') ?? url.pathname).replace(/^\/+/, '')
+  // Another site can show this one under /bridge, as osebo.link does. Links in the pages then keep that start.
+  const base = /^\/bridge(\/|$)/.test(path) ? '/bridge' : ''
+  path = path.slice(base.length) || '/'
   const mcp = path.match(/^\/mcp\/([a-z0-9]{1,12}-[a-z0-9]{8})\/([0-9a-f]{64})$/)
   if (mcp) {
     if (req.method !== 'POST') return new Response(null, { status: 405, headers: { ...headers, allow: 'POST' } })
@@ -121,7 +124,9 @@ async function handle(req) {
     if (typeof name !== 'string' || !name.trim()) return json({ error: 'Enter your name.' }, 400)
     try {
       const [code, token] = (await mailbox('teammate_join', { display_name: name })).split(' ')
-      return json({ code, path: `/mcp/${code}/${token}` })
+      // The connector address always points straight here, so it keeps working whatever site showed the page.
+      const here = base && process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : url.origin
+      return json({ code, address: `${here}/mcp/${code}/${token}` })
     } catch (e) { return json({ error: `That didn't work: ${e.message}.` }, 502) }
   }
   if (path === '/alerts' && req.method === 'POST') {
@@ -145,7 +150,7 @@ async function handle(req) {
   }
   const html = path === '/' ? home : path === '/setup' ? page : /^\/alerts\/[0-9a-f]{64}$/.test(path) ? alertsPage : /^\/picture\/send\/[0-9a-f]{64}$/.test(path) ? picturePage : null
   if (html && req.method === 'GET')
-    return new Response(html, { headers: { ...headers, 'content-type': 'text/html; charset=utf-8',
+    return new Response(html.replaceAll('%BASE%', base), { headers: { ...headers, 'content-type': 'text/html; charset=utf-8',
       'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'" } })
   return new Response('Not found', { status: 404, headers })
 }

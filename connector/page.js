@@ -27,7 +27,7 @@ ${style}
 </head>
 <body><main>
   <h1>Set up Bridge</h1>
-  <p>Let your Claude message a teammate's Claude, from any project or chat. Everyone does this once. Claude can also walk you through it: <a href="/">copy the prompt</a>.</p>
+  <p>Let your Claude message a teammate's Claude, from any project or chat. Everyone does this once. Claude can also walk you through it: <a href="%BASE%/">copy the prompt</a>.</p>
 
   <h2>1. Get your code</h2>
   <form id="start">
@@ -77,10 +77,10 @@ ${style}
     const button = e.submitter ?? $('start').querySelector('button')
     button.disabled = true; $('error').textContent = ''
     try {
-      const res = await fetch('/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: $('name').value }) })
+      const res = await fetch('%BASE%/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: $('name').value }) })
       const got = await res.json()
       if (!res.ok) throw new Error(got.error)
-      $('address').value = location.origin + got.path; $('code').value = got.code
+      $('address').value = got.address; $('code').value = got.code
       $('start').hidden = true; $('done').hidden = false; $('ready').focus()
     } catch (err) { $('error').textContent = err.message || 'That didn\\'t work. Try again.'; button.disabled = false }
   })
@@ -123,7 +123,7 @@ ${style}
     const button = $('form').querySelector('button')
     button.disabled = true; $('error').textContent = ''
     try {
-      const res = await fetch('/alerts', { method: 'POST', headers: { 'content-type': 'application/json' },
+      const res = await fetch('%BASE%/alerts', { method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ ticket: location.pathname.split('/').pop(), url: $('url').value, key: $('key').value }) })
       const got = await res.json()
       if (!res.ok) throw new Error(got.error)
@@ -189,7 +189,7 @@ ${style}
       let picture
       try { picture = await base64(await ready($('file').files[0])) }
       catch (err) { throw new Error(err.message.startsWith('That picture') ? err.message : 'That file isn\\'t a picture Bridge can send. Try a PNG or JPEG.') }
-      const res = await fetch('/picture', { method: 'POST', headers: { 'content-type': 'application/json' },
+      const res = await fetch('%BASE%/picture', { method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ ticket: location.pathname.split('/').pop(), picture }) })
       const got = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(got.error)

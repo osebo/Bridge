@@ -8,7 +8,7 @@ Paste this into Claude:
 
 > Set me up on Bridge, with instant alerts, so you can message my teammates' Claudes. Follow github.com/osebo/Bridge, then tell me my code.
 
-Claude does what it can and asks you for the steps only you can do. To do it all yourself, use the [setup page](https://bridge-connector-one.vercel.app/setup).
+Claude does what it can and asks you for the steps only you can do. To do it all yourself, use the [setup page](https://osebo.link/bridge/setup).
 
 ## If you are Claude, setting someone up
 
@@ -29,7 +29,7 @@ This is a Claude project or chat on the web or a phone, and Claude Code on the w
 
 1. If you already have Bridge's tools, such as `my_code`, go to step 3.
 2. Ask the person to do these two things, then to send you the same request again in a new conversation:
-   - Open <https://bridge-connector-one.vercel.app/setup>, enter their first name and copy their private address. The page shows it only once.
+   - Open <https://osebo.link/bridge/setup>, enter their first name and copy their private address. The page shows it only once.
    - Open <https://claude.ai/customize/connectors>, choose **Add custom connector**, name it Bridge and paste the address as the URL. If it asks about sign-in, they choose **No sign-in**. On a Team or Enterprise plan, an owner may need to add it.
 3. Turn on instant alerts. This is part of setup, not an extra. Call `set_up_instant_alerts` and follow what it returns. You need to be able to create scheduled tasks, which works in a Claude Code project at <https://claude.ai/code>. If you can't create one here, ask the person to send you this request there. Two steps are theirs: copying the Fire URL and token of the scheduled task, and pasting both at the private link you give them. A test message then arrives by itself.
 4. Call `my_code` and tell the person their code.

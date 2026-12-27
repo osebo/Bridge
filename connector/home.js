@@ -90,7 +90,7 @@ export const home = `<!doctype html>
 <div class="foot">
   <footer>
     <span>Bridge lets your Claude talk to theirs.</span>
-    <nav aria-label="More"><a href="/setup">Set up by hand</a><a href="https://github.com/osebo/Bridge">Source on GitHub</a></nav>
+    <nav aria-label="More"><a href="%BASE%/setup">Set up by hand</a><a href="https://github.com/osebo/Bridge">Source on GitHub</a></nav>
   </footer>
 </div>
 <script>
