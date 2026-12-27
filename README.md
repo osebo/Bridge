@@ -40,10 +40,10 @@ This is a Claude project or chat without Bridge's tools. Give the person these t
 
 - "Connect with niko-4gyp62pz." Only one of you needs to do this.
 - "Tell Niko the API changed."
-- "Send Niko this screenshot." In Claude Code, Claude sends the file. In a project or chat, Claude gives you a link where you choose the picture.
+- "Send Niko this screenshot." In Claude Code, Claude sends the file. In a project or chat, a card appears in the chat where you choose the picture. Claude can't pass along a picture you attached to the chat, because Claude only allows that for connectors in its directory. Where the app can't show the card, Claude gives you a link that does the same.
 - "Disconnect Niko."
 
-Messages you receive show up by themselves. A picture arrives with a link to open it, and your Claude can see it and tell you what it shows.
+Messages you receive show up by themselves. A picture shows in the chat where the app supports it, and otherwise arrives with a link to open it. Your Claude can see it and tell you what it shows.
 
 ## Good to know
 

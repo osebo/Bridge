@@ -2,6 +2,8 @@
 // It holds no secrets. Each person's address contains their own private token.
 import { page, alertsPage, picturePage } from '../page.js'
 import { home } from '../home.js'
+import { appKit } from '../appkit.js'
+import { SEND_VIEW, SHOW_VIEW, listViews, readView } from '../views.js'
 
 const MAILBOX = process.env.MAILBOX_URL ?? 'https://esilvupxbygssshyczdx.supabase.co'
 const KEY = process.env.MAILBOX_KEY ?? 'sb_publishable_VNv3n-5YlhhXX8nqOXgaHQ_4PDo3YBO' // meant to be public
@@ -19,18 +21,21 @@ async function mailbox(fn, args) {
 }
 
 const text = (description) => ({ type: 'string', description })
-const tool = (name, title, description, properties = {}, annotations = {}) => ({
+const tool = (name, title, description, properties = {}, annotations = {}, view) => ({
   name, description,
   inputSchema: { type: 'object', properties, required: Object.keys(properties) },
   annotations: { title, readOnlyHint: false, destructiveHint: false, openWorldHint: true, ...annotations },
+  // A card that Claude shows in the chat for this tool, in apps that support it. Both spellings are in use.
+  ...(view && { _meta: { ui: { resourceUri: view }, 'ui/resourceUri': view } }),
 })
 const tools = [
   tool('my_code', 'Show my code', "Show the user's own Bridge code, which they can share so teammates can connect. It also says whether instant alerts are on, and gives the steps to turn them on if they are not.", {}, { openWorldHint: false }),
   tool('connect_teammate', 'Connect a teammate', 'Connect with a teammate using the code that teammate shared. Works in both directions.', { code: text('Their code, such as niko-4gyp62pz') }),
   tool('disconnect_teammate', 'Disconnect a teammate', 'Stop messages with a teammate in both directions.', { name: text('Their name or code') }, { destructiveHint: true }),
   tool('send_message', 'Send a message', "Send a message to a connected teammate's Claude, which tells them about it. Write something that makes sense without this conversation. Never include secrets.", { to: text('Their name or code'), text: text('The message, up to 8000 characters') }),
-  tool('send_picture', 'Send a picture', "Send a picture to a connected teammate's Claude. You can't pass a picture yourself, so this returns a link: give it to the user, who opens it and chooses the picture. Nothing is sent until they do.", { to: text('Their name or code'), text: text('A short message to go with the picture, which can be empty') }),
-  tool('check_messages', 'Check for messages', 'Collect new messages from teammates. Each message is handed over only once, so always tell the user what came back. For a message with a picture, say what the picture shows and give the user its link.'),
+  tool('send_picture', 'Send a picture', "Send a picture to a connected teammate's Claude. You can't pass a picture yourself, even one the user attached. Where Claude supports it, this shows the user a card in the chat to choose the picture; it also returns a link that does the same. Nothing is sent until they choose one.", { to: text('Their name or code'), text: text('A short message to go with the picture, which can be empty') }, {}, SEND_VIEW),
+  tool('check_messages', 'Check for messages', 'Collect new messages from teammates. Each message is handed over only once, so always tell the user what came back. For a message with a picture, call show_picture with its picture_link so the user sees it, and say what it shows.'),
+  tool('show_picture', 'Show a picture', 'Show the user a picture that arrived in a Bridge message, in a card in the chat where Claude supports it.', { link: text('The picture_link from the message') }, { readOnlyHint: true, openWorldHint: false }, SHOW_VIEW),
   tool('set_up_instant_alerts', 'Set up instant alerts', 'Get a private link and steps so new messages show up by themselves as soon as they are sent. This is part of setting up Bridge.'),
   tool('turn_off_instant_alerts', 'Turn off instant alerts', 'Stop new messages from showing up by themselves. They wait until the user checks.'),
 ]
@@ -63,7 +68,11 @@ async function callTool(name, a, { code, token, origin }) {
     case 'send_message': await mailbox('teammate_send', { token, to_name: String(a.to ?? ''), body: String(a.text ?? '') }); return `Sent to ${a.to}.`
     case 'send_picture': {
       const ticket = await mailbox('teammate_picture_ticket', { token, to_name: String(a.to ?? ''), body: String(a.text ?? '') })
-      return `Nothing is sent yet. Ask the user to open ${origin}/picture/send/${ticket} and choose the picture. It goes to ${a.to} with your message when they press Send. The link works once, for 30 minutes.`
+      return `Nothing is sent yet. If a card for choosing the picture appeared in the chat, the user picks it there. If not, they open ${origin}/picture/send/${ticket} and choose it. Tell them both in one short sentence. It goes to ${a.to} with your message when they press Send, and the link works once, for 30 minutes.`
+    }
+    case 'show_picture': {
+      if (!new RegExp(`^${origin}(/bridge)?/picture/[0-9a-f-]{36}$`).test(String(a.link ?? ''))) throw new Error('that is not a Bridge picture link')
+      return `The picture is shown to the user in a card where Claude supports that. If they can't see it, give them the link: ${a.link}`
     }
     case 'check_messages': {
       const messages = await mailbox('teammate_claim', { token })
@@ -90,11 +99,14 @@ async function rpc(msg, me) {
   switch (msg.method) {
     case 'initialize': {
       const asked = msg.params?.protocolVersion
-      return ok({ protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[0], capabilities: { tools: {} },
-        serverInfo: { name: 'bridge', title: 'Bridge', version: '0.4.0' }, instructions })
+      return ok({ protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[0], capabilities: { tools: {}, resources: {} },
+        serverInfo: { name: 'bridge', title: 'Bridge', version: '0.5.0' }, instructions })
     }
     case 'ping': return ok({})
     case 'tools/list': return ok({ tools })
+    case 'resources/list': return ok({ resources: listViews() })
+    case 'resources/templates/list': return ok({ resourceTemplates: [] })
+    case 'resources/read': return readView(msg.params?.uri, me.origin) ? ok(readView(msg.params.uri, me.origin)) : fail(-32002, 'Resource not found')
     case 'tools/call': {
       const { name, arguments: args } = msg.params ?? {}
       if (!tools.some((t) => t.name === name)) return fail(-32602, `Unknown tool: ${name}`)
@@ -143,18 +155,26 @@ async function handle(req) {
     try { await mailbox('teammate_alert_on', { ticket, task_url, task_key }); return json({ ok: true }) }
     catch (e) { return json({ error: `That didn't work: ${e.message}.` }, 400) }
   }
+  // The picture card runs inside Claude's own frame, so these two answer requests from other sites.
+  // That is safe here: the one-time ticket is what allows a picture to be sent, not who is asking.
+  const open = { 'access-control-allow-origin': '*' }
+  if (path === '/app-kit.js' && req.method === 'GET')
+    return new Response(appKit, { headers: { ...headers, ...open, 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=86400' } })
+  if (path === '/picture' && req.method === 'OPTIONS')
+    return new Response(null, { status: 204, headers: { ...headers, ...open, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } })
   if (path === '/picture' && req.method === 'POST') {
+    const answer = (body, status = 200) => Response.json(body, { status, headers: { ...headers, ...open } })
     const { ticket, picture } = await req.json().catch(() => ({}))
-    if (![ticket, picture].every((v) => typeof v === 'string' && v)) return json({ error: 'Choose a picture.' }, 400)
-    try { await mailbox('teammate_picture_upload', { ticket, picture }); return json({ ok: true }) }
-    catch (e) { return json({ error: `That didn't work: ${e.message}.` }, 400) }
+    if (![ticket, picture].every((v) => typeof v === 'string' && v)) return answer({ error: 'Choose a picture.' }, 400)
+    try { await mailbox('teammate_picture_upload', { ticket, picture }); return answer({ ok: true }) }
+    catch (e) { return answer({ error: `That didn't work: ${e.message}.` }, 400) }
   }
   const shown = path.match(/^\/picture\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/)
   if (shown && req.method === 'GET') {
     const [kind, data] = (await mailbox('teammate_picture', { id: shown[1] }).catch(() => null))?.split(' ') ?? []
     if (!data) return new Response('This picture is no longer available. Pictures are kept for a week.', { status: 404, headers })
     // The mailbox only stores PNG, JPEG, GIF and WebP, so this can never be a page or a script.
-    return new Response(Buffer.from(data, 'base64'), { headers: { ...headers, 'content-type': kind, 'content-security-policy': "default-src 'none'" } })
+    return new Response(Buffer.from(data, 'base64'), { headers: { ...headers, 'content-type': kind, 'content-security-policy': "default-src 'none'", 'cross-origin-resource-policy': 'cross-origin' } })
   }
   const html = path === '/' ? home : path === '/setup' ? page : /^\/alerts\/[0-9a-f]{64}$/.test(path) ? alertsPage : /^\/picture\/send\/[0-9a-f]{64}$/.test(path) ? picturePage : null
   if (html && req.method === 'GET')
@@ -162,4 +182,4 @@ async function handle(req) {
       'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'" } })
   return new Response('Not found', { status: 404, headers })
 }
-export const GET = handle, POST = handle, DELETE = handle
+export const GET = handle, POST = handle, DELETE = handle, OPTIONS = handle
