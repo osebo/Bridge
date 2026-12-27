@@ -1,0 +1,6 @@
+{
+  "name": "osebo-bridge",
+  "owner": { "name": "osebo" },
+  "description": "Let your Claude Code message a teammate's Claude Code",
+  "plugins": [{ "name": "teammate", "source": "./plugins/teammate", "description": "Send messages to a teammate's Claude, and hear about theirs" }]
+}
