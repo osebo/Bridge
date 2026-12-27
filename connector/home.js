@@ -29,6 +29,8 @@ export const home = `<!doctype html>
   .stack { display: flex; flex-direction: column; gap: 48px; }
   .prompt { border-radius: 46px; background: #ffea00; padding: clamp(28px, 5vw, 56px) clamp(22px, 5vw, 56px); display: flex; flex-direction: column; align-items: flex-start; gap: 32px; }
   .prompt p { font-size: clamp(30px, 4.6vw, 56px); line-height: 1.02; letter-spacing: -.015em; }
+  /* The quotation marks are shown, not copied. */
+  .prompt p::before { content: '“'; } .prompt p::after { content: '”'; }
   .copy { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
   button { min-height: 58px; border: 0; border-radius: 58px; padding: 0 22px; background: #000; color: #fff; font: inherit; cursor: pointer; white-space: nowrap; }
   :focus-visible { outline: 3px solid #0052ff; outline-offset: 3px; }
