@@ -1,4 +1,5 @@
 import { pictureCode } from './picture-code.js'
+import { sortCode } from './views.js'
 
 // The setup page, and the two pages Claude links people to: turning on instant alerts and sending a picture.
 // %BASE% is replaced with the start of the address the site is shown under, such as /bridge.
@@ -179,10 +180,10 @@ export const alertsPage = `${head('Turn on instant alerts')}
       <form id="form">
         <ol class="big">
           <li>Open <a href="https://claude.ai/code/routines" target="_blank" rel="noopener">your scheduled tasks</a> and edit Bridge messages.</li>
-          <li>In the Trigger row, choose +, then API. Copy the Fire URL, then choose “Generate token” and copy the token.</li>
-          <li>Paste both here.</li>
+          <li>In the Trigger row, choose +, then API.<span id="copyurl"> Copy the Fire URL.</span> Choose “Generate token” and copy the token.</li>
+          <li>Paste here. Either box works, in any order.</li>
         </ol>
-        <div><label for="url">Fire URL</label><input id="url" type="url" autocomplete="off" required></div>
+        <div id="urlrow"><label for="url">Fire URL</label><input id="url" type="url" autocomplete="off" required></div>
         <div><label for="key">Token</label><input id="key" type="password" autocomplete="off" required></div>
         <button>Turn on alerts</button>
         <p id="error" role="alert"></p>
@@ -195,6 +196,14 @@ export const alertsPage = `${head('Turn on instant alerts')}
 ${foot('plain')}
 <script>
   const $ = (id) => document.getElementById(id)
+${sortCode}
+  sortPasted($('url'), $('key'))
+  // When Claude made the task itself, the link names it, so only the token is needed.
+  const task = new URLSearchParams(location.search).get('task')
+  if (/^trig_[A-Za-z0-9]{10,60}$/.test(task ?? '')) {
+    $('url').value = 'https://api.anthropic.com/v1/claude_code/routines/' + task + '/fire'
+    $('urlrow').hidden = $('copyurl').hidden = true
+  }
   $('form').addEventListener('submit', async (e) => {
     e.preventDefault()
     const button = $('form').querySelector('button')

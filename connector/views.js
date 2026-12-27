@@ -5,6 +5,7 @@ import { appKit } from './appkit.js'
 
 export const SEND_VIEW = 'ui://bridge/send-picture'
 export const SHOW_VIEW = 'ui://bridge/picture'
+export const ALERTS_VIEW = 'ui://bridge/alerts'
 export const VIEW_TYPE = 'text/html;profile=mcp-app'
 
 const style = `<style>
@@ -14,6 +15,8 @@ const style = `<style>
   p { margin: 0 0 10px; }
   #zone { border: 1px dashed color-mix(in srgb, CanvasText 45%, transparent); border-radius: 14px; padding: 14px; margin-bottom: 10px; }
   #zone:focus-visible, #zone:focus-within { outline: 2px solid Highlight; outline-offset: 2px; }
+  input[type=url], input[type=password] { display: block; width: 100%; min-height: 44px; margin: 4px 0 10px; padding: 0 12px; font: inherit; color: inherit; background: transparent; border: 1px solid color-mix(in srgb, CanvasText 45%, transparent); border-radius: 10px; }
+  ol { margin: 0 0 12px; padding-left: 22px; } li { margin-bottom: 4px; } .small { font-size: 13px; opacity: .75; }
   input[type=file] { font: inherit; max-width: 100%; min-height: 44px; }
   button { min-height: 44px; border: 0; border-radius: 44px; padding: 0 20px; background: CanvasText; color: Canvas; font: inherit; cursor: pointer; }
   button:disabled { opacity: .5; cursor: default; }
@@ -119,12 +122,79 @@ ${style}</head>
 </script>
 </body></html>`
 
+// Script shared by the alerts page and the alerts card: whatever is pasted into either box goes to the box it belongs in.
+export const sortCode = `
+  const fireUrl = /https:\\/\\/api\\.anthropic\\.com\\/v1\\/claude_code\\/routines\\/trig_[A-Za-z0-9]+\\/fire/, taskToken = /sk-ant-[A-Za-z0-9_-]{20,}/
+  function sortPasted(urlBox, keyBox) {
+    for (const box of [urlBox, keyBox]) box.addEventListener('input', () => {
+      const url = box.value.match(fireUrl)?.[0], key = box.value.match(taskToken)?.[0]
+      if (box === keyBox && url && !urlBox.hidden) { urlBox.value = url; keyBox.value = key ?? '' }
+      if (box === urlBox && key) { keyBox.value = key; urlBox.value = url ?? '' }
+    })
+  }`
+
+// The card for set_up_instant_alerts. The token goes straight from the card to this site, never through Claude.
+const alertsView = (origin) => `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><title>Turn on instant alerts</title>
+${style}</head>
+<body>
+<p id="title">Getting ready…</p>
+<div id="form" hidden>
+  <ol>
+    <li>Open <a id="tasks" href="https://claude.ai/code/routines" target="_blank" rel="noopener">your scheduled tasks</a> in a web browser and edit Bridge messages.</li>
+    <li>In the Trigger row, choose +, then API.<span id="copyurl"> Copy the Fire URL.</span> Choose “Generate token” and copy the token.</li>
+    <li>Paste here.</li>
+  </ol>
+  <div id="urlrow"><label for="url">Fire URL</label><input id="url" type="url" autocomplete="off"></div>
+  <label for="key">Token</label><input id="key" type="password" autocomplete="off" required>
+  <button id="on" type="button">Turn on alerts</button>
+  <p class="small" style="margin-top:10px">The token can only start this one task. It goes straight to Bridge, not to Claude.</p>
+</div>
+<p id="status" role="status"></p>
+<script>${appKit}</script>
+<script type="module">
+  const { App } = BridgeKit
+  const $ = (id) => document.getElementById(id)
+${sortCode}
+  const app = new App({ name: 'Bridge alerts', version: '1.0.0' })
+  let ticket = null, task = null
+  app.ontoolinput = ({ arguments: args }) => { if (/^trig_[A-Za-z0-9]{10,60}$/.test(args?.task_id ?? '')) task = args.task_id }
+  app.ontoolresult = (result) => {
+    const said = result.content?.find((c) => c.type === 'text')?.text ?? ''
+    ticket = result.isError ? null : said.match(/\\/alerts\\/([0-9a-f]{64})/)?.[1] ?? null
+    $('title').textContent = ticket ? 'Turn on instant alerts' : 'Instant alerts can’t be set up from here.'
+    $('form').hidden = !ticket; $('urlrow').hidden = $('copyurl').hidden = $('url').hidden = !!task; $('url').required = !task
+    if (!ticket) $('status').textContent = said.slice(0, 300)
+  }
+  sortPasted($('url'), $('key'))
+  $('tasks').addEventListener('click', (e) => { e.preventDefault(); app.openLink({ url: 'https://claude.ai/code/routines' }).catch(() => window.open('https://claude.ai/code/routines', '_blank')) })
+  // A button and the Enter key, not a form, because Claude's frame may not allow forms to be sent.
+  $('key').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('on').click() })
+  $('on').addEventListener('click', async () => {
+    const button = $('on')
+    if (!$('key').value.trim() || (!task && !$('url').value.trim())) { $('status').textContent = task ? 'Paste the token first.' : 'Paste the Fire URL and the token first.'; return }
+    button.disabled = true; $('status').textContent = ''
+    try {
+      const url = task ? 'https://api.anthropic.com/v1/claude_code/routines/' + task + '/fire' : $('url').value
+      const res = await fetch("${origin}/alerts", { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ticket, url, key: $('key').value }) })
+        .catch(() => { throw new Error('This card couldn’t reach Bridge. Ask Claude for the link instead.') })
+      const got = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(got.error)
+      $('form').hidden = true; $('key').value = ''; $('title').textContent = 'Alerts are on. A test message should show up within a minute or so.'
+      app.updateModelContext({ content: [{ type: 'text', text: 'The user turned on instant alerts in the card. Bridge setup is finished.' }] }).catch(() => {})
+    } catch (err) { $('status').textContent = err.message || 'That didn’t work. Try again.'; button.disabled = false }
+  })
+  await app.connect()
+</script>
+</body></html>`
+
 // What the frame may load and reach: only this site.
 const meta = (origin) => ({ ui: { csp: { resourceDomains: [origin], connectDomains: [origin] } } })
 
 export const views = [
   { uri: SEND_VIEW, name: 'Send a picture', description: 'A card for choosing a picture to send', html: sendView },
   { uri: SHOW_VIEW, name: 'Picture', description: 'A card that shows a received picture', html: showView },
+  { uri: ALERTS_VIEW, name: 'Turn on instant alerts', description: 'A card for pasting the alert task\'s token', html: alertsView },
 ]
 export const listViews = () => views.map(({ uri, name, description }) => ({ uri, name, description, mimeType: VIEW_TYPE }))
 export const readView = (uri, origin) => {
