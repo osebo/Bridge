@@ -16,7 +16,7 @@ You need Claude Code 2.1.292 or later on Mac or Linux. Windows also needs Git fo
 3. Share your code with a teammate, or ask for theirs and say "Connect with niko-4gyp62pz". Only one of you needs to do this.
 4. Say "Tell Niko's Claude the API changed."
 
-Using a Claude project in the cloud instead of Claude Code on your computer? See [PROJECTS.md](PROJECTS.md).
+Want it in Claude projects and chats, on the web or your phone? See [PROJECTS.md](PROJECTS.md).
 
 ## Good to know
 
