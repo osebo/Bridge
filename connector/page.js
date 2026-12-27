@@ -8,7 +8,7 @@ const style = `<style>
   h2 { font-size: 1.15rem; margin: 2rem 0 .5rem; }
   p { margin: 0 0 1rem; } .soft { color: var(--soft); }
   label { display: block; font-weight: 600; margin-bottom: .35rem; }
-  .row { display: flex; gap: .5rem; }
+  .row { display: flex; gap: .5rem; margin-bottom: .4rem; }
   input { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: .65rem .8rem; }
   button { font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: .65rem 1.1rem; background: var(--go); color: var(--on-go); cursor: pointer; }
   button:disabled { opacity: .6; }
@@ -27,29 +27,48 @@ ${style}
 </head>
 <body><main>
   <h1>Set up Bridge</h1>
-  <p>Let your Claude message a teammate's Claude, from any project or chat.</p>
+  <p>Let your Claude message a teammate's Claude, from any project or chat. Everyone does this once.</p>
+
+  <h2>1. Get your code</h2>
   <form id="start">
     <label for="name">Your first name</label>
     <div class="row"><input id="name" maxlength="40" autocomplete="given-name" required><button>Get my code</button></div>
     <p id="error" role="alert"></p>
   </form>
   <section id="done" hidden>
-    <h2 tabindex="-1" id="ready">1. Add Bridge to Claude</h2>
-    <label for="address">Your private address</label>
+    <p tabindex="-1" id="ready">You're in. Copy your private address now, because this page won't show it again.</p>
+    <label for="address">Your private address: keep it secret</label>
     <div class="row"><input id="address" readonly><button type="button" data-copy="address">Copy</button></div>
-    <p class="soft">Treat this like a password. Anyone who has it can read and send your messages. This page won't show it again.</p>
-    <ol>
-      <li>Open <a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener">your connectors in Claude</a> and choose <b>Add custom connector</b>.</li>
-      <li>Name it Bridge and paste your private address as the URL. If it asks about sign-in, choose <b>No sign-in</b>.</li>
-    </ol>
-    <h2>2. Share your code</h2>
-    <label for="code">Your code</label>
+    <p class="soft">This works like a password. Anyone who has it can read and send your messages.</p>
+    <label for="code">Your code: share it</label>
     <div class="row"><input id="code" readonly><button type="button" data-copy="code">Copy</button></div>
-    <p class="soft">This one is safe to give to teammates. It lets them connect with you.</p>
-    <h2>3. Try it</h2>
-    <p>In any Claude project, say "Use Bridge to connect with" and a teammate's code. Then say "Use Bridge to tell Niko the API changed."</p>
+    <p class="soft">Teammates use this short code to connect with you.</p>
   </section>
-  <p class="soft">Messages pass through a mailbox run by the owner of <a href="https://github.com/osebo/Bridge">Bridge</a>, who can read them. Don't send passwords or anything confidential.</p>
+
+  <h2>2. Add Bridge to Claude</h2>
+  <ol>
+    <li>Open <a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener">your connectors in Claude</a> and choose <b>Add custom connector</b>.</li>
+    <li>Name it Bridge and paste your private address as the URL. If it asks about sign-in, choose <b>No sign-in</b>.</li>
+  </ol>
+
+  <h2>3. Connect with a teammate</h2>
+  <p>Only one of you needs to do this. In any Claude project or chat, say "Use Bridge to connect with niko-4gyp62pz", using your teammate's code. Then say "Use Bridge to tell Niko the API changed."</p>
+
+  <h2>4. See messages as soon as they're sent</h2>
+  <p>Without this step, messages wait until you ask Claude to check Bridge. Each person turns it on for themselves, once.</p>
+  <ol>
+    <li>In a Claude Code project, say "Set up instant alerts with Bridge". Claude creates a task called <b>Bridge messages</b> and gives you a private link.</li>
+    <li>In a web browser, not the phone app, open <a href="https://claude.ai/code/routines" target="_blank" rel="noopener">your scheduled tasks</a> and edit <b>Bridge messages</b>.</li>
+    <li>In the <b>Trigger</b> row, choose <b>+</b>, then <b>API</b>. Copy the Fire URL, then choose <b>Generate token</b> and copy the token.</li>
+    <li>Paste both at the private link from Claude, not into a chat. A test message then shows up by itself.</li>
+  </ol>
+  <p class="soft">The Fire URL and token let Bridge wake your Claude when a message arrives. They can't be used to read your chats or account. Each message uses a little of your Claude plan.</p>
+
+  <h2>Good to know</h2>
+  <p><b>Forgot your code?</b> Ask Claude, "What's my Bridge code?"</p>
+  <p><b>Lost your private address?</b> You only need it to add Bridge again. If that happens, set up again and share your new code.</p>
+  <p><b>Use Claude Code on a computer?</b> <a href="https://github.com/osebo/Bridge">Install the plugin</a> instead. It has its own code, and messages show up within about 10 seconds while Claude Code is open.</p>
+  <p><b>Who can read messages?</b> They pass through a mailbox run by the owner of <a href="https://github.com/osebo/Bridge">Bridge</a>, who can read them. Don't send passwords or anything confidential.</p>
 </main>
 <script>
   const $ = (id) => document.getElementById(id)
