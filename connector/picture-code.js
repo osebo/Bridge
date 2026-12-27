@@ -21,6 +21,18 @@ export const pictureCode = `
     reader.onload = () => done(reader.result.slice(reader.result.indexOf(',') + 1)); reader.onerror = () => fail(new Error("That picture couldn’t be read."))
     reader.readAsDataURL(blob)
   })
+  // A picture that is pasted or dropped anywhere goes into the file box, as if it had been chosen there.
+  function takeFrom(box) {
+    const put = (files) => {
+      const file = [...(files ?? [])].find((f) => f.type.startsWith('image/'))
+      if (!file) return false
+      const held = new DataTransfer(); held.items.add(file); box.files = held.files
+      box.dispatchEvent(new Event('change', { bubbles: true })); return true
+    }
+    document.addEventListener('paste', (e) => { if (put(e.clipboardData?.files)) e.preventDefault() })
+    document.addEventListener('dragover', (e) => e.preventDefault())
+    document.addEventListener('drop', (e) => { e.preventDefault(); put(e.dataTransfer?.files) })
+  }
   // Returns the picture as base64, or throws an error worth showing.
   async function coded(file) {
     try { return await base64(await ready(file)) }

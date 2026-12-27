@@ -12,7 +12,8 @@ const style = `<style>
   * { box-sizing: border-box; }
   body { margin: 0; padding: 14px; font: 15px/1.4 Arial, Helvetica, sans-serif; color: CanvasText; background: transparent; }
   p { margin: 0 0 10px; }
-  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+  #zone { border: 1px dashed color-mix(in srgb, CanvasText 45%, transparent); border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+  #zone:focus-visible, #zone:focus-within { outline: 2px solid Highlight; outline-offset: 2px; }
   input[type=file] { font: inherit; max-width: 100%; min-height: 44px; }
   button { min-height: 44px; border: 0; border-radius: 44px; padding: 0 20px; background: CanvasText; color: Canvas; font: inherit; cursor: pointer; }
   button:disabled { opacity: .5; cursor: default; }
@@ -28,7 +29,10 @@ ${style}</head>
 <body>
 <p id="title">Getting ready…</p>
 <div id="pick" hidden>
-  <div class="row"><label for="file">Picture</label><input id="file" type="file" accept="image/*"></div>
+  <div id="zone" tabindex="0">
+    <p id="hint">Click here and paste a picture, drop one in, or choose a file.</p>
+    <input id="file" type="file" accept="image/*" aria-label="Picture">
+  </div>
   <img id="preview" alt="The picture you chose" hidden>
   <button id="send" type="button" disabled>Send</button>
 </div>
@@ -49,6 +53,7 @@ ${pictureCode}
     if (!ticket) $('status').textContent = said.slice(0, 300)
   }
   // The picture is made ready as soon as it is chosen, so the preview shows exactly what will be sent.
+  takeFrom($('file'))
   $('file').addEventListener('change', async () => {
     const file = $('file').files[0]
     picture = null; $('preview').hidden = true; $('send').disabled = true; $('status').textContent = ''

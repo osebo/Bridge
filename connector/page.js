@@ -215,7 +215,7 @@ export const picturePage = `${head('Send a picture')}
 <main>
   <div class="top">
     <h1>Send a picture</h1>
-    <p class="big lead">Choose the picture you asked Claude to send. It goes to your teammate when you press Send.</p>
+    <p class="big lead">Paste, drop or choose the picture you asked Claude to send. It goes to your teammate when you press Send.</p>
   </div>
   <section class="yellow">
     <div class="column">
@@ -234,6 +234,7 @@ ${foot('plain')}
 <script>
   const $ = (id) => document.getElementById(id)
 ${pictureCode}
+  takeFrom($('file'))
   $('file').addEventListener('change', () => {
     const file = $('file').files[0]
     if ($('preview').src) URL.revokeObjectURL($('preview').src)
