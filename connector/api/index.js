@@ -2,7 +2,6 @@
 // It holds no secrets. Each person's address contains their own private token.
 import { page, alertsPage, picturePage } from '../page.js'
 import { home } from '../home.js'
-import { font } from '../font.js'
 
 const MAILBOX = process.env.MAILBOX_URL ?? 'https://esilvupxbygssshyczdx.supabase.co'
 const KEY = process.env.MAILBOX_KEY ?? 'sb_publishable_VNv3n-5YlhhXX8nqOXgaHQ_4PDo3YBO' // meant to be public
@@ -144,12 +143,10 @@ async function handle(req) {
     // The mailbox only stores PNG, JPEG, GIF and WebP, so this can never be a page or a script.
     return new Response(Buffer.from(data, 'base64'), { headers: { ...headers, 'content-type': kind, 'content-security-policy': "default-src 'none'" } })
   }
-  if (path === '/host-grotesk.woff2' && req.method === 'GET')
-    return new Response(Buffer.from(font, 'base64'), { headers: { ...headers, 'content-type': 'font/woff2', 'cache-control': 'public, max-age=31536000, immutable' } })
   const html = path === '/' ? home : path === '/setup' ? page : /^\/alerts\/[0-9a-f]{64}$/.test(path) ? alertsPage : /^\/picture\/send\/[0-9a-f]{64}$/.test(path) ? picturePage : null
   if (html && req.method === 'GET')
     return new Response(html, { headers: { ...headers, 'content-type': 'text/html; charset=utf-8',
-      'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'" } })
+      'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'" } })
   return new Response('Not found', { status: 404, headers })
 }
 export const GET = handle, POST = handle, DELETE = handle

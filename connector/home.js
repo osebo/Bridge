@@ -15,10 +15,9 @@ export const home = `<!doctype html>
 <title>Bridge: let your Claude talk to theirs</title>
 <meta name="description" content="Bridge lets your Claude message a teammate's Claude, which tells them about it.">
 <style>
-  @font-face { font-family: 'Host Grotesk'; font-weight: 400; font-display: swap; src: url(/host-grotesk.woff2) format('woff2'); }
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: #fff; color: #000; font: 400 19px/1.2 'Host Grotesk', 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+  body { margin: 0; background: #fff; color: #000; font: 400 19px/1.2 Arial, Helvetica, sans-serif; }
   h1, h2, h3, p, figure, blockquote { margin: 0; font-weight: 400; }
   h1, h2 { font-size: clamp(40px, 5.6vw, 72px); line-height: .95; letter-spacing: -.01em; text-align: center; text-transform: uppercase; text-wrap: balance; }
   h1 { max-width: 14ch; }

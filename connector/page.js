@@ -2,7 +2,7 @@ const style = `<style>
   :root { color-scheme: light dark; --ink: #1c2430; --soft: #5a6675; --line: #cfd6de; --back: #f5f7f9; --field: #fff; --go: #14595c; --on-go: #fff; }
   @media (prefers-color-scheme: dark) { :root { --ink: #e8edf2; --soft: #a3afbc; --line: #3a4552; --back: #151b22; --field: #1e262f; --go: #7fcfca; --on-go: #0d2426; } }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--back); color: var(--ink); font: 17px/1.55 system-ui, sans-serif; }
+  body { margin: 0; background: var(--back); color: var(--ink); font: 17px/1.55 Arial, Helvetica, sans-serif; }
   main { max-width: 34rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
   h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 .5rem; }
   h2 { font-size: 1.15rem; margin: 2rem 0 .5rem; }
