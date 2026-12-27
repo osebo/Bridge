@@ -1,75 +1,148 @@
+// The setup page, and the two pages Claude links people to: turning on instant alerts and sending a picture.
+// %BASE% is replaced with the start of the address the site is shown under, such as /bridge.
 const style = `<style>
-  :root { color-scheme: light dark; --ink: #1c2430; --soft: #5a6675; --line: #cfd6de; --back: #f5f7f9; --field: #fff; --go: #14595c; --on-go: #fff; }
-  @media (prefers-color-scheme: dark) { :root { --ink: #e8edf2; --soft: #a3afbc; --line: #3a4552; --back: #151b22; --field: #1e262f; --go: #7fcfca; --on-go: #0d2426; } }
+  :root { color-scheme: light; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--back); color: var(--ink); font: 17px/1.55 Arial, Helvetica, sans-serif; }
-  main { max-width: 34rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
-  h1 { font-size: 1.9rem; line-height: 1.2; margin: 0 0 .5rem; }
-  h2 { font-size: 1.15rem; margin: 2rem 0 .5rem; }
-  p { margin: 0 0 1rem; } .soft { color: var(--soft); }
-  label { display: block; font-weight: 600; margin-bottom: .35rem; }
-  .row { display: flex; gap: .5rem; margin-bottom: .4rem; }
-  input { flex: 1; min-width: 0; font: inherit; color: inherit; background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: .65rem .8rem; }
-  button { font: inherit; font-weight: 600; border: 0; border-radius: 8px; padding: .65rem 1.1rem; background: var(--go); color: var(--on-go); cursor: pointer; }
+  body { margin: 0; background: #fff; color: #000; font: 400 19px/1.25 Arial, Helvetica, sans-serif; }
+  h1, h2, h3, p, ol { margin: 0; font-weight: 400; }
+  h1, h2 { font-size: clamp(40px, 5.6vw, 72px); line-height: .95; letter-spacing: -.01em; text-align: center; text-transform: uppercase; text-wrap: balance; }
+  .top { padding: clamp(56px, 7vw, 88px) 16px clamp(40px, 5vw, 64px); display: flex; flex-direction: column; align-items: center; gap: 24px; }
+  .big { font-size: clamp(22px, 2.3vw, 29px); line-height: 1.12; }
+  .lead { max-width: 882px; text-align: center; }
+  .small { font-size: 16px; }
+  section { padding: clamp(56px, 7vw, 88px) 16px; }
+  .column { max-width: 882px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px; }
+  .yellow { background: #ffea00; } .green { background: #03c502; } .lilac { background: #d497fe; } .grey { background: #e6e9eb; }
+  .num { align-self: center; width: 48px; height: 48px; border-radius: 50%; background: #000; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; margin-bottom: -12px; }
+  a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  ol { padding-left: 1.4em; display: flex; flex-direction: column; gap: 16px; }
+  form, .fields { display: flex; flex-direction: column; gap: 24px; }
+  label { display: block; margin-bottom: 4px; }
+  .row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+  .row > div { flex: 1 1 240px; min-width: 0; }
+  input { width: 100%; min-height: 52px; border: 0; border-bottom: 2px solid #000; border-radius: 0; padding: 4px 0; background: transparent; color: #000; font: inherit; font-size: clamp(22px, 2.3vw, 29px); }
+  input[type=file] { border: 0; font-size: 19px; padding: 12px 0; }
+  input[readonly] { font: 17px ui-monospace, Menlo, Consolas, monospace; }
+  button { min-height: 52px; border: 0; border-radius: 52px; padding: 0 24px; background: #000; color: #fff; font: inherit; cursor: pointer; white-space: nowrap; }
+  form > button { align-self: flex-start; }
   button:disabled { opacity: .6; }
-  :focus-visible { outline: 3px solid var(--go); outline-offset: 2px; }
-  a { color: var(--go); } ol { padding-left: 1.3rem; } li { margin-bottom: .5rem; }
-  #error { color: #b3261e; } @media (prefers-color-scheme: dark) { #error { color: #ffb4ab; } }
+  :focus-visible { outline: 3px solid #0052ff; outline-offset: 3px; }
+  .card { border-radius: 28px; background: #fff; padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; }
+  .card button { align-self: flex-start; }
+  #error { color: #8c0016; } #error:empty { display: none; }
+  #preview { display: block; max-width: 100%; max-height: 22rem; border-radius: 28px; }
+  [hidden] { display: none !important; }
+  .answers { display: flex; flex-wrap: wrap; gap: 32px; }
+  .answers div { flex: 1 1 360px; min-width: 0; }
+  .answers p { margin-top: 8px; }
+  .foot { background: #e6e9eb; } .foot.plain { background: #ffea00; }
+  footer { border-radius: 46px 46px 0 0; background: #0052ff; color: #fff; padding: 28px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 32px; }
+  footer nav { display: flex; flex-wrap: wrap; gap: 0 24px; }
+  footer a { display: flex; align-items: center; min-height: 44px; }
+  footer a:focus-visible { outline-color: #fff; }
 </style>`
 
-export const page = `<!doctype html>
+const head = (title) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Set up Bridge</title>
+<title>${title}</title>
 ${style}
-</head>
-<body><main>
-  <h1>Set up Bridge</h1>
-  <p>Let your Claude message a teammate's Claude, from any project or chat. Everyone does this once. Claude can also walk you through it: <a href="%BASE%/">copy the prompt</a>.</p>
+</head>`
 
-  <h2>1. Get your code</h2>
-  <form id="start">
-    <label for="name">Your first name</label>
-    <div class="row"><input id="name" maxlength="40" autocomplete="given-name" required><button>Get my code</button></div>
-    <p id="error" role="alert"></p>
-  </form>
-  <section id="done" hidden>
-    <p tabindex="-1" id="ready">You're in. Copy your private address now, because this page won't show it again.</p>
-    <label for="address">Your private address: keep it secret</label>
-    <div class="row"><input id="address" readonly><button type="button" data-copy="address">Copy</button></div>
-    <p class="soft">This works like a password. Anyone who has it can read and send your messages.</p>
-    <label for="code">Your code: share it</label>
-    <div class="row"><input id="code" readonly><button type="button" data-copy="code">Copy</button></div>
-    <p class="soft">Teammates use this short code to connect with you.</p>
+const foot = (kind = '') => `<div class="foot ${kind}">
+  <footer>
+    <span>Bridge lets your Claude talk to theirs.</span>
+    <nav aria-label="More"><a href="%BASE%/">Copy the prompt</a><a href="https://github.com/osebo/Bridge">Source on GitHub</a></nav>
+  </footer>
+</div>`
+
+export const page = `${head('Set up Bridge')}
+<body>
+<main>
+  <div class="top">
+    <h1>Set up Bridge</h1>
+    <p class="big lead">Four steps, once. Or let Claude walk you through them: <a href="%BASE%/">copy the prompt</a>.</p>
+  </div>
+
+  <section class="yellow">
+    <div class="column">
+      <span class="num" aria-hidden="true">1</span>
+      <h2>Get your code</h2>
+      <form id="start">
+        <div class="row">
+          <div><label for="name">Your first name</label><input id="name" maxlength="40" autocomplete="given-name" required></div>
+          <button>Get my code</button>
+        </div>
+        <p id="error" role="alert"></p>
+      </form>
+      <div id="done" class="fields" hidden>
+        <p class="big" tabindex="-1" id="ready">You’re in. Copy your private address now, because this page won’t show it again.</p>
+        <div class="card">
+          <label for="address">Your private address: keep it secret</label>
+          <input id="address" readonly>
+          <p class="small">It works like a password. Anyone who has it can read and send your messages.</p>
+          <button type="button" data-copy="address">Copy</button>
+        </div>
+        <div class="card">
+          <label for="code">Your code: share it</label>
+          <input id="code" readonly>
+          <p class="small">Teammates use it to connect with you.</p>
+          <button type="button" data-copy="code">Copy</button>
+        </div>
+      </div>
+    </div>
   </section>
 
-  <h2>2. Add Bridge to Claude</h2>
-  <ol>
-    <li>Open <a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener">your connectors in Claude</a> and choose <b>Add custom connector</b>.</li>
-    <li>Name it Bridge and paste your private address as the URL. If it asks about sign-in, choose <b>No sign-in</b>.</li>
-  </ol>
+  <section class="green">
+    <div class="column">
+      <span class="num" aria-hidden="true">2</span>
+      <h2>Add Bridge to Claude</h2>
+      <ol class="big">
+        <li>Open <a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener">your connectors in Claude</a> and choose “Add custom connector”.</li>
+        <li>Name it Bridge and paste your private address as the URL. If it asks about sign-in, choose “No sign-in”.</li>
+      </ol>
+    </div>
+  </section>
 
-  <h2>3. Connect with a teammate</h2>
-  <p>Only one of you needs to do this. In any Claude project or chat, say "Use Bridge to connect with niko-4gyp62pz", using your teammate's code. Then say "Use Bridge to tell Niko the API changed." To send a picture, say "Use Bridge to send Niko a picture" and Claude gives you a link where you choose it.</p>
+  <section>
+    <div class="column">
+      <span class="num" aria-hidden="true">3</span>
+      <h2>Connect with a teammate</h2>
+      <p class="big">In any Claude project or chat, say “Use Bridge to connect with <span style="white-space: nowrap">niko-4gyp62pz</span>”, using your teammate’s code. Only one of you needs to do this.</p>
+      <p class="big">Then say “Use Bridge to tell Niko the API changed.” To send a picture, say “Use Bridge to send Niko a picture” and Claude gives you a link where you choose it.</p>
+    </div>
+  </section>
 
-  <h2>4. Turn on instant alerts</h2>
-  <p>This makes messages show up as soon as they're sent, without asking Claude to check. Each person turns it on for themselves, once.</p>
-  <ol>
-    <li>In a Claude Code project, say "Set up instant alerts with Bridge". Claude creates a task called <b>Bridge messages</b> and gives you a private link.</li>
-    <li>In a web browser, not the phone app, open <a href="https://claude.ai/code/routines" target="_blank" rel="noopener">your scheduled tasks</a> and edit <b>Bridge messages</b>.</li>
-    <li>In the <b>Trigger</b> row, choose <b>+</b>, then <b>API</b>. Copy the Fire URL, then choose <b>Generate token</b> and copy the token.</li>
-    <li>Paste both at the private link from Claude, not into a chat. A test message then shows up by itself.</li>
-  </ol>
-  <p class="soft">The Fire URL and token let Bridge wake your Claude when a message arrives. They can't be used to read your chats or account. Each message uses a little of your Claude plan.</p>
+  <section class="lilac">
+    <div class="column">
+      <span class="num" aria-hidden="true">4</span>
+      <h2>Turn on instant alerts</h2>
+      <p class="big">Messages then show up as soon as they’re sent, without asking Claude to check.</p>
+      <ol class="big">
+        <li>In a Claude Code project, say “Set up instant alerts with Bridge”. Claude creates a task called Bridge messages and gives you a private link.</li>
+        <li>In a web browser, not the phone app, open <a href="https://claude.ai/code/routines" target="_blank" rel="noopener">your scheduled tasks</a> and edit Bridge messages.</li>
+        <li>In the Trigger row, choose +, then API. Copy the Fire URL, then choose “Generate token” and copy the token.</li>
+        <li>Paste both at the private link, not into a chat. A test message shows up by itself.</li>
+      </ol>
+    </div>
+  </section>
 
-  <h2>Good to know</h2>
-  <p><b>Forgot your code?</b> Ask Claude, "What's my Bridge code?"</p>
-  <p><b>Lost your private address?</b> You only need it to add Bridge again. If that happens, set up again and share your new code.</p>
-  <p><b>Use Claude Code on a computer?</b> <a href="https://github.com/osebo/Bridge">Install the plugin</a> instead. It has its own code, and messages show up within about 10 seconds while Claude Code is open.</p>
-  <p><b>Who can read messages?</b> They pass through a mailbox run by the owner of <a href="https://github.com/osebo/Bridge">Bridge</a>, who can read them and see pictures. Pictures are kept for a week. Don't send passwords or anything confidential.</p>
+  <section class="grey">
+    <div class="column">
+      <h2>Questions?</h2>
+      <div class="answers">
+        <div><h3 class="big">Forgot your code?</h3><p>Ask Claude, “What’s my Bridge code?”</p></div>
+        <div><h3 class="big">Lost your private address?</h3><p>You only need it to add Bridge again. If that happens, set up again and share your new code.</p></div>
+        <div><h3 class="big">What are the Fire URL and token?</h3><p>They let Bridge wake your Claude when a message arrives. They can’t be used to read your chats or account. Each message uses a little of your Claude plan.</p></div>
+        <div><h3 class="big">Who can read messages?</h3><p>Bridge’s owner can read them and see pictures, which are kept for a week. Don’t send passwords or anything confidential.</p></div>
+        <div><h3 class="big">Use Claude Code on a computer?</h3><p><a href="https://github.com/osebo/Bridge">Install the plugin</a> instead. It has its own code, and messages show up within about 10 seconds while Claude Code is open.</p></div>
+      </div>
+    </div>
+  </section>
 </main>
+${foot()}
 <script>
   const $ = (id) => document.getElementById(id)
   $('start').addEventListener('submit', async (e) => {
@@ -82,7 +155,7 @@ ${style}
       if (!res.ok) throw new Error(got.error)
       $('address').value = got.address; $('code').value = got.code
       $('start').hidden = true; $('done').hidden = false; $('ready').focus()
-    } catch (err) { $('error').textContent = err.message || 'That didn\\'t work. Try again.'; button.disabled = false }
+    } catch (err) { $('error').textContent = err.message || "That didn’t work. Try again."; button.disabled = false }
   })
   for (const b of document.querySelectorAll('[data-copy]')) b.addEventListener('click', async () => {
     const field = $(b.dataset.copy); field.select()
@@ -92,30 +165,32 @@ ${style}
 </script>
 </body></html>`
 
-export const alertsPage = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Turn on instant alerts</title>
-${style}
-</head>
-<body><main>
-  <h1>Turn on instant alerts</h1>
-  <p>New messages will show up in Claude by themselves, as soon as they're sent.</p>
-  <form id="form">
-    <ol>
-      <li>Open <a href="https://claude.ai/code/routines" target="_blank" rel="noopener">your scheduled tasks</a> and edit <b>Bridge messages</b>.</li>
-      <li>Under <b>Trigger</b>, add <b>API</b>. Copy the Fire URL, then choose <b>Generate token</b> and copy the token.</li>
-    </ol>
-    <p><label for="url">Fire URL</label><input id="url" type="url" autocomplete="off" required style="width:100%"></p>
-    <p><label for="key">Token</label><input id="key" type="password" autocomplete="off" required style="width:100%"></p>
-    <button>Turn on alerts</button>
-    <p id="error" role="alert"></p>
-    <p class="soft">The token can only start this one task. It can't read your chats or your account. Bridge's mailbox stores it, and deleting it in Claude turns alerts off.</p>
-  </form>
-  <p id="done" tabindex="-1" hidden><b>Alerts are on.</b> A test message should show up in Claude within a minute or so. You can close this page.</p>
+export const alertsPage = `${head('Turn on instant alerts')}
+<body>
+<main>
+  <div class="top">
+    <h1>Turn on instant alerts</h1>
+    <p class="big lead">New messages will show up in Claude by themselves, as soon as they’re sent.</p>
+  </div>
+  <section class="yellow">
+    <div class="column">
+      <form id="form">
+        <ol class="big">
+          <li>Open <a href="https://claude.ai/code/routines" target="_blank" rel="noopener">your scheduled tasks</a> and edit Bridge messages.</li>
+          <li>In the Trigger row, choose +, then API. Copy the Fire URL, then choose “Generate token” and copy the token.</li>
+          <li>Paste both here.</li>
+        </ol>
+        <div><label for="url">Fire URL</label><input id="url" type="url" autocomplete="off" required></div>
+        <div><label for="key">Token</label><input id="key" type="password" autocomplete="off" required></div>
+        <button>Turn on alerts</button>
+        <p id="error" role="alert"></p>
+        <p class="small">The token can only start this one task. It can’t read your chats or your account. Bridge’s mailbox stores it, and deleting it in Claude turns alerts off.</p>
+      </form>
+      <p id="done" class="big" tabindex="-1" hidden>Alerts are on. A test message should show up in Claude within a minute or so. You can close this page.</p>
+    </div>
+  </section>
 </main>
+${foot('plain')}
 <script>
   const $ = (id) => document.getElementById(id)
   $('form').addEventListener('submit', async (e) => {
@@ -128,31 +203,32 @@ ${style}
       const got = await res.json()
       if (!res.ok) throw new Error(got.error)
       $('form').hidden = true; $('done').hidden = false; $('done').focus()
-    } catch (err) { $('error').textContent = err.message || 'That didn\\'t work. Try again.'; button.disabled = false }
+    } catch (err) { $('error').textContent = err.message || "That didn’t work. Try again."; button.disabled = false }
   })
 </script>
 </body></html>`
 
-export const picturePage = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Send a picture</title>
-${style}
-</head>
-<body><main>
-  <h1>Send a picture</h1>
-  <form id="form">
-    <p>Choose the picture you asked Claude to send. It goes to your teammate when you press Send.</p>
-    <p><label for="file">Picture</label><input id="file" type="file" accept="image/*" required style="width:100%"></p>
-    <p><img id="preview" alt="The picture you chose" hidden style="max-width:100%;max-height:22rem;border-radius:8px"></p>
-    <button>Send</button>
-    <p id="error" role="alert"></p>
-    <p class="soft">Whoever runs Bridge's mailbox can see pictures, as with messages. They are kept for a week.</p>
-  </form>
-  <p id="done" tabindex="-1" hidden><b>Sent.</b> You can close this page and go back to Claude.</p>
+export const picturePage = `${head('Send a picture')}
+<body>
+<main>
+  <div class="top">
+    <h1>Send a picture</h1>
+    <p class="big lead">Choose the picture you asked Claude to send. It goes to your teammate when you press Send.</p>
+  </div>
+  <section class="yellow">
+    <div class="column">
+      <form id="form">
+        <div><label for="file">Picture</label><input id="file" type="file" accept="image/*" required></div>
+        <img id="preview" alt="The picture you chose" hidden>
+        <button>Send</button>
+        <p id="error" role="alert"></p>
+        <p class="small">Whoever runs Bridge’s mailbox can see pictures, as with messages. They are kept for a week.</p>
+      </form>
+      <p id="done" class="big" tabindex="-1" hidden>Sent. You can close this page and go back to Claude.</p>
+    </div>
+  </section>
 </main>
+${foot('plain')}
 <script>
   const $ = (id) => document.getElementById(id)
   const kinds = ['image/png', 'image/jpeg', 'image/gif', 'image/webp']
@@ -172,7 +248,7 @@ ${style}
   }
   const base64 = (blob) => new Promise((done, fail) => {
     const reader = new FileReader()
-    reader.onload = () => done(reader.result.slice(reader.result.indexOf(',') + 1)); reader.onerror = () => fail(new Error('That picture couldn\\'t be read.'))
+    reader.onload = () => done(reader.result.slice(reader.result.indexOf(',') + 1)); reader.onerror = () => fail(new Error("That picture couldn’t be read."))
     reader.readAsDataURL(blob)
   })
   $('file').addEventListener('change', () => {
@@ -188,13 +264,13 @@ ${style}
     try {
       let picture
       try { picture = await base64(await ready($('file').files[0])) }
-      catch (err) { throw new Error(err.message.startsWith('That picture') ? err.message : 'That file isn\\'t a picture Bridge can send. Try a PNG or JPEG.') }
+      catch (err) { throw new Error(err.message.startsWith('That picture') ? err.message : "That file isn’t a picture Bridge can send. Try a PNG or JPEG.") }
       const res = await fetch('%BASE%/picture', { method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ ticket: location.pathname.split('/').pop(), picture }) })
       const got = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(got.error)
       $('form').hidden = true; $('done').hidden = false; $('done').focus()
-    } catch (err) { $('error').textContent = err.message || 'That didn\\'t work. Try again.'; button.disabled = false; button.textContent = 'Send' }
+    } catch (err) { $('error').textContent = err.message || "That didn’t work. Try again."; button.disabled = false; button.textContent = 'Send' }
   })
 </script>
 </body></html>`
